@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Proxy Test</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f5f5f5; }
+        .box { background: white; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #007bff; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; }
+        pre { background: #f0f0f0; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Local Proxy Test</h1>
+    
+    <button onclick="testGeocoding()">Test Geocoding via Proxy</button>
+    <button onclick="testWeather()">Test Weather via Proxy</button>
+    
+    <div id="result"></div>
+
+    <script>
+        async function testGeocoding() {
+            const result = document.getElementById('result');
+            result.innerHTML = '<div class="box">Testing geocoding...</div>';
+            
+            try {
+                const response = await fetch('http://localhost:3001/v1/search?name=London&count=1&format=json');
+                const data = await response.json();
+                result.innerHTML = `<div class="box">✓ SUCCESS!<pre>${JSON.stringify(data, null, 2)}</pre></div>`;
+            } catch (e) {
+                result.innerHTML = `<div class="box" style="border-left-color: red;">✗ ERROR: ${e.message}</div>`;
+            }
+        }
+
+        async function testWeather() {
+            const result = document.getElementById('result');
+            result.innerHTML = '<div class="box">Testing weather API...</div>';
+            
+            try {
+                const response = await fetch('http://localhost:3001/v1/forecast?latitude=40&longitude=-74&current=temperature_2m');
+                const data = await response.json();
+                result.innerHTML = `<div class="box">✓ SUCCESS!<pre>${JSON.stringify(data, null, 2).substring(0, 500)}...</pre></div>`;
+            } catch (e) {
+                result.innerHTML = `<div class="box" style="border-left-color: red;">✗ ERROR: ${e.message}</div>`;
+            }
+        }
+
+        // Auto-test on load
+        window.addEventListener('load', () => {
+            console.log('Page loaded, testing geolocation...');
+            setTimeout(testGeocoding, 500);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Weather Dashboard - Diagnostics</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Courier New', monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { margin-bottom: 20px; color: #fff; }
+        .diagnostic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .panel { background: #252526; border: 1px solid #3e3e42; border-radius: 5px; padding: 15px; }
+        .panel h2 { color: #4ec9b0; margin-bottom: 10px; font-size: 14px; }
+        .log-output { 
+            background: #1e1e1e;
+            border: 1px solid #3e3e42;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-size: 12px;
+            border-radius: 3px;
+        }
+        .log-entry { padding: 3px 0; margin: 2px 0; border-bottom: 1px solid #3e3e42; }
+        .log-debug { color: #858585; }
+        .log-info { color: #4ec9b0; }
+        .log-warn { color: #dcdcaa; }
+        .log-error { color: #f48771; }
+        .status { display: flex; gap: 10px; margin-top: 10px; }
+        .status-item { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+        .status-dot { width: 12px; height: 12px; border-radius: 50%; }
+        .ok { background: #4ec9b0; }
+        .error { background: #f48771; }
+        button { 
+            background: #007acc;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            margin: 5px 5px 5px 0;
+        }
+        button:hover { background: #005a9e; }
+        .action-buttons { margin-top: 10px; }
+        input { 
+            background: #3e3e42;
+            color: #d4d4d4;
+            border: 1px solid #555;
+            padding: 5px;
+            border-radius: 3px;
+            width: 100%;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Weather Dashboard Diagnostics</h1>
+        
+        <div class="diagnostic-grid">
+            <!-- Console Output -->
+            <div class="panel">
+                <h2>📋 Console Output</h2>
+                <div id="consoleOutput" class="log-output"></div>
+                <button onclick="clearConsole()">Clear</button>
+            </div>
+
+            <!-- System Status -->
+            <div class="panel">
+                <h2>⚙️ System Status</h2>
+                <div id="statusPanel"></div>
+            </div>
+
+            <!-- Test Controls -->
+            <div class="panel">
+                <h2>🧪 API Tests</h2>
+                <input type="text" id="cityInput" placeholder="Enter city name (e.g., London)">
+                <button onclick="testGeocode()">Test Geocoding</button>
+                <button onclick="testWeatherAPI()">Test Weather API</button>
+                <button onclick="testFullFlow()">Test Full Flow</button>
+                <div id="testOutput" class="log-output" style="margin-top: 10px;"></div>
+            </div>
+
+            <!-- App Status -->
+            <div class="panel">
+                <h2>📱 App Status</h2>
+                <div id="appStatus"></div>
+                <div class="action-buttons">
+                    <button onclick="testAppInit()">Test App Init</button>
+                    <button onclick="reloadApp()">Reload App</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const logs = [];
+        const consoleOutput = document.getElementById('consoleOutput');
+        const statusPanel = document.getElementById('statusPanel');
+        const appStatus = document.getElementById('appStatus');
+        const testOutput = document.getElementById('testOutput');
+
+        // Override console methods
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+
+        console.log = function(...args) {
+            addLog('info', args.join(' '));
+            originalLog.apply(console, args);
+        };
+
+        console.error = function(...args) {
+            addLog('error', args.join(' '));
+            originalError.apply(console, args);
+        };
+
+        console.warn = function(...args) {
+            addLog('warn', args.join(' '));
+            originalWarn.apply(console, args);
+        };
+
+        function addLog(type, message) {
+            const timestamp = new Date().toLocaleTimeString();
+            logs.push({ type, message, time: timestamp });
+            
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${timestamp}] ${message}`;
+            consoleOutput.appendChild(entry);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+
+        function clearConsole() {
+            logs.length = 0;
+            consoleOutput.innerHTML = '';
+        }
+
+        function updateStatus() {
+            const status = {
+                'CONFIG': typeof CONFIG !== 'undefined',
+                'weatherAPI': typeof weatherAPI !== 'undefined',
+                'uiManager': typeof uiManager !== 'undefined',
+                'chartManager': typeof chartManager !== 'undefined',
+                'weatherDashboard': typeof weatherDashboard !== 'undefined'
+            };
+
+            let html = '<div class="status">';
+            Object.entries(status).forEach(([key, value]) => {
+                html += `
+                    <div class="status-item">
+                        <div class="status-dot ${value ? 'ok' : 'error'}"></div>
+                        <span>${key}</span>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            statusPanel.innerHTML = html;
+        }
+
+        async function testGeocode() {
+            const city = document.getElementById('cityInput').value || 'London';
+            testOutput.innerHTML = '<div class="log-entry log-info">Testing geocoding for: ' + city + '</div>';
+            
+            try {
+                const result = await weatherAPI.geocodeCity(city);
+                testOutput.innerHTML += '<div class="log-entry log-info">✓ Success: ' + JSON.stringify(result) + '</div>';
+            } catch (e) {
+                testOutput.innerHTML += '<div class="log-entry log-error">✗ Error: ' + e.message + '</div>';
+            }
+        }
+
+        async function testWeatherAPI() {
+            testOutput.innerHTML = '<div class="log-entry log-info">Testing weather API...</div>';
+            
+            try {
+                const data = await weatherAPI.getWeatherOpenMeteo(40.7128, -74.0060, 'New York');
+                testOutput.innerHTML += '<div class="log-entry log-info">✓ Success! Temp: ' + data.current.temperature + '°C</div>';
+            } catch (e) {
+                testOutput.innerHTML += '<div class="log-entry log-error">✗ Error: ' + e.message + '</div>';
+            }
+        }
+
+        async function testFullFlow() {
+            const city = document.getElementById('cityInput').value || 'London';
+            testOutput.innerHTML = '<div class="log-entry log-info">Testing full flow for: ' + city + '</div>';
+            
+            try {
+                const data = await weatherAPI.getWeatherByCity(city);
+                testOutput.innerHTML += '<div class="log-entry log-info">✓ Success! Location: ' + data.location.name + ', Temp: ' + data.current.temperature + '°C</div>';
+            } catch (e) {
+                testOutput.innerHTML += '<div class="log-entry log-error">✗ Error: ' + e.message + '</div>';
+            }
+        }
+
+        function testAppInit() {
+            appStatus.innerHTML = '<div class="log-entry log-info">Testing app initialization...</div>';
+            
+            try {
+                if (typeof weatherDashboard === 'undefined') {
+                    appStatus.innerHTML += '<div class="log-entry log-warn">⚠️ Dashboard not initialized yet</div>';
+                } else {
+                    appStatus.innerHTML += '<div class="log-entry log-info">✓ Dashboard is initialized</div>';
+                    if (weatherDashboard.currentWeatherData) {
+                        appStatus.innerHTML += '<div class="log-entry log-info">✓ Weather data loaded: ' + weatherDashboard.currentWeatherData.location.name + '</div>';
+                    } else {
+                        appStatus.innerHTML += '<div class="log-entry log-warn">⚠️ No weather data yet</div>';
+                    }
+                }
+            } catch (e) {
+                appStatus.innerHTML += '<div class="log-entry log-error">✗ Error: ' + e.message + '</div>';
+            }
+        }
+
+        function reloadApp() {
+            window.location.reload();
+        }
+
+        // Update status periodically
+        updateStatus();
+        setInterval(updateStatus, 2000);
+
+        // Log initialization
+        addLog('info', 'Diagnostics page loaded');
+    </script>
+</body>
+</html>

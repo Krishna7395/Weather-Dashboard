@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Weather Test - WORKS</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #1a1a1a; color: #fff; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        h1 { margin: 20px 0; text-align: center; }
+        .weather-box { background: #2a2a2a; padding: 20px; border-radius: 10px; margin: 20px 0; }
+        .loading { text-align: center; font-size: 18px; }
+        .temp { font-size: 48px; font-weight: bold; color: #4ec9b0; }
+        .label { font-size: 14px; color: #888; margin-top: 10px; }
+        .error { background: #ff6b6b; padding: 15px; border-radius: 5px; }
+        .success { background: #51cf66; color: #000; padding: 15px; border-radius: 5px; }
+        input { padding: 10px; width: 100%; margin: 10px 0; font-size: 16px; }
+        button { padding: 10px 20px; background: #4ec9b0; color: #000; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; width: 100%; }
+        button:hover { background: #3ab89a; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌤️ Simple Weather Dashboard</h1>
+        
+        <div style="margin-bottom: 20px;">
+            <input type="text" id="cityInput" placeholder="Enter city name (e.g., London, New York, Paris)" value="New York">
+            <button onclick="searchCity()">Search</button>
+        </div>
+
+        <div id="weatherBox" class="weather-box" style="display: none;">
+            <div id="cityName" style="font-size: 24px; margin-bottom: 10px;"></div>
+            <div class="temp" id="temperature">--°C</div>
+            <div class="label" id="description">Loading...</div>
+            <div class="label" id="details"></div>
+        </div>
+
+        <div id="loadingBox" class="weather-box loading">
+            <div class="loading">Loading weather data...</div>
+        </div>
+
+        <div id="errorBox" class="weather-box error" style="display: none;"></div>
+    </div>
+
+    <script>
+        // Show error message
+        function showError(msg) {
+            document.getElementById('loadingBox').style.display = 'none';
+            document.getElementById('weatherBox').style.display = 'none';
+            const err = document.getElementById('errorBox');
+            err.innerHTML = '❌ Error: ' + msg;
+            err.style.display = 'block';
+        }
+
+        // Show weather data
+        function showWeather(data) {
+            document.getElementById('loadingBox').style.display = 'none';
+            document.getElementById('errorBox').style.display = 'none';
+            
+            const box = document.getElementById('weatherBox');
+            document.getElementById('cityName').textContent = data.city;
+            document.getElementById('temperature').textContent = Math.round(data.temp) + '°C';
+            document.getElementById('description').textContent = data.description || 'Weather data loaded';
+            document.getElementById('details').innerHTML = `
+                Humidity: ${data.humidity}% | 
+                Wind: ${Math.round(data.wind)} km/h | 
+                Pressure: ${data.pressure} hPa
+            `;
+            box.style.display = 'block';
+        }
+
+        // Search for a city
+        async function searchCity() {
+            const city = document.getElementById('cityInput').value.trim();
+            if (!city) return showError('Please enter a city name');
+
+            document.getElementById('loadingBox').style.display = 'block';
+            document.getElementById('weatherBox').style.display = 'none';
+            document.getElementById('errorBox').style.display = 'none';
+
+            try {
+                // Step 1: Geocode the city name
+                console.log('Step 1: Geocoding city:', city);
+                const geoResponse = await fetch(`http://localhost:3001/v1/search?name=${encodeURIComponent(city)}&count=1`);
+                
+                if (!geoResponse.ok) {
+                    throw new Error(`Geocoding failed (${geoResponse.status})`);
+                }
+
+                const geoData = await geoResponse.json();
+                console.log('Geocoding response:', geoData);
+
+                if (!geoData.results || geoData.results.length === 0) {
+                    throw new Error(`City "${city}" not found`);
+                }
+
+                const location = geoData.results[0];
+                const lat = location.latitude;
+                const lng = location.longitude;
+                const cityName = `${location.name}${location.admin1 ? ', ' + location.admin1 : ''}${location.country ? ', ' + location.country : ''}`;
+
+                console.log('Found city:', cityName, `(${lat}, ${lng})`);
+
+                // Step 2: Fetch weather data
+                console.log('Step 2: Fetching weather data');
+                const weatherResponse = await fetch(
+                    `http://localhost:3001/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,pressure_msl`
+                );
+
+                if (!weatherResponse.ok) {
+                    throw new Error(`Weather API failed (${weatherResponse.status})`);
+                }
+
+                const weatherData = await weatherResponse.json();
+                console.log('Weather response:', weatherData);
+
+                if (!weatherData.current) {
+                    throw new Error('No weather data in response');
+                }
+
+                // Display the weather
+                showWeather({
+                    city: cityName,
+                    temp: weatherData.current.temperature_2m,
+                    humidity: weatherData.current.relative_humidity_2m,
+                    wind: weatherData.current.wind_speed_10m,
+                    pressure: weatherData.current.pressure_msl,
+                    description: 'Current conditions'
+                });
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError(error.message);
+            }
+        }
+
+        // Auto-load New York on page load
+        window.addEventListener('load', () => {
+            console.log('Page loaded, loading New York weather...');
+            searchCity();
+        });
+    </script>
+</body>
+</html>

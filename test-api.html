@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test - Weather Dashboard</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #f0f0f0; }
+        .test-box { background: white; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #007bff; }
+        .success { border-left-color: #28a745; }
+        .error { border-left-color: #dc3545; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Weather Dashboard API Test Suite</h1>
+    
+    <button onclick="testOpenMeteoAPI()">Test Open-Meteo API</button>
+    <button onclick="testGeocoding()">Test Geocoding API</button>
+    <button onclick="testBoth()">Test Both APIs</button>
+    <button onclick="clearTests()">Clear Tests</button>
+    
+    <div id="results"></div>
+
+    <script>
+        const resultsDiv = document.getElementById('results');
+
+        function log(title, data, success = true) {
+            const box = document.createElement('div');
+            box.className = `test-box ${success ? 'success' : 'error'}`;
+            box.innerHTML = `
+                <strong>${success ? '✓' : '✗'} ${title}</strong>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+            resultsDiv.appendChild(box);
+        }
+
+        async function testOpenMeteoAPI() {
+            console.log('[Test] Starting Open-Meteo API test...');
+            try {
+                const url = 'https://api.open-meteo.com/v1/forecast?latitude=40.7128&longitude=-74.0060&current=temperature_2m,relative_humidity_2m';
+                console.log('[Test] Fetching from:', url);
+                
+                const response = await fetch(url);
+                console.log('[Test] Response status:', response.status);
+                console.log('[Test] Response OK:', response.ok);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('[Test] Data received:', data);
+                log('✓ Open-Meteo API Success', data, true);
+            } catch (error) {
+                console.error('[Test] Open-Meteo Error:', error);
+                log('✗ Open-Meteo API Error', {
+                    message: error.message,
+                    name: error.name,
+                    type: error.constructor.name,
+                    stack: error.stack
+                }, false);
+            }
+        }
+
+        async function testGeocoding() {
+            console.log('[Test] Starting Geocoding API test...');
+            try {
+                const url = 'https://geocoding-api.open-meteo.com/v1/search?name=London&count=1&format=json';
+                console.log('[Test] Fetching from:', url);
+                
+                const response = await fetch(url);
+                console.log('[Test] Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('[Test] Data received:', data);
+                log('✓ Geocoding API Success', data, true);
+            } catch (error) {
+                console.error('[Test] Geocoding Error:', error);
+                log('✗ Geocoding API Error', {
+                    message: error.message,
+                    name: error.name,
+                    type: error.constructor.name
+                }, false);
+            }
+        }
+
+        async function testBoth() {
+            await testOpenMeteoAPI();
+            await testGeocoding();
+        }
+
+        function clearTests() {
+            resultsDiv.innerHTML = '';
+        }
+
+        // Auto-test on load
+        window.addEventListener('load', () => {
+            console.log('[Test] Page loaded, auto-testing APIs...');
+            testBoth();
+        });
+    </script>
+</body>
+</html>

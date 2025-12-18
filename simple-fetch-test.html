@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Fetch Test</title>
+    <style>
+        body { font-family: Arial; background: #f5f5f5; padding: 20px; }
+        .box { background: white; padding: 20px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #007bff; }
+        .error { border-left-color: red; }
+        .success { border-left-color: green; }
+        pre { background: #f0f0f0; padding: 10px; overflow-x: auto; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Direct API Fetch Test</h1>
+    
+    <button onclick="testGeocodingAPI()">Test Geocoding API</button>
+    <button onclick="testWeatherAPI()">Test Weather API</button>
+    
+    <div id="results"></div>
+
+    <script>
+        async function testGeocodingAPI() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="box"><strong>Testing Geocoding API...</strong><pre>Fetching...</pre></div>';
+            
+            try {
+                console.log('Starting geocoding test...');
+                const url = 'https://geocoding-api.open-meteo.com/v1/search?name=London&count=1&format=json';
+                console.log('URL:', url);
+                
+                const response = await fetch(url);
+                console.log('Response received:', response.status, response.statusText);
+                
+                const data = await response.json();
+                console.log('Data parsed:', data);
+                
+                results.innerHTML = `<div class="box success"><strong>✓ SUCCESS!</strong><pre>${JSON.stringify(data, null, 2)}</pre></div>`;
+            } catch (error) {
+                console.error('Error:', error);
+                results.innerHTML = `<div class="box error"><strong>✗ ERROR!</strong><pre>Error: ${error.message}
+
+Type: ${error.constructor.name}
+Stack: ${error.stack}</pre></div>`;
+            }
+        }
+
+        async function testWeatherAPI() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="box"><strong>Testing Weather API...</strong><pre>Fetching...</pre></div>';
+            
+            try {
+                console.log('Starting weather test...');
+                const url = 'https://api.open-meteo.com/v1/forecast?latitude=40.7128&longitude=-74.0060&current=temperature_2m,relative_humidity_2m';
+                console.log('URL:', url);
+                
+                const response = await fetch(url);
+                console.log('Response received:', response.status, response.statusText);
+                
+                const data = await response.json();
+                console.log('Data parsed:', data);
+                
+                results.innerHTML = `<div class="box success"><strong>✓ SUCCESS!</strong><pre>${JSON.stringify(data, null, 2)}</pre></div>`;
+            } catch (error) {
+                console.error('Error:', error);
+                results.innerHTML = `<div class="box error"><strong>✗ ERROR!</strong><pre>Error: ${error.message}
+
+Type: ${error.constructor.name}
+Stack: ${error.stack}</pre></div>`;
+            }
+        }
+
+        // Auto-test on load
+        window.addEventListener('load', () => {
+            console.log('Page loaded, auto-testing...');
+            setTimeout(() => testGeocodingAPI(), 1000);
+        });
+    </script>
+</body>
+</html>
